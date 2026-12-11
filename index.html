@@ -28,6 +28,7 @@
   --c-photo:    #06b6d4;
   --c-video:    #f59e0b;
   --c-av:       #22c55e;
+  --c-pr:       #ec4899;
   --radius:     12px;
   --shadow:     0 4px 24px rgba(0,0,0,.45);
 }
@@ -130,6 +131,7 @@ select:focus { border-color: var(--accent); }
 .chk-label.photo   { border-color: var(--c-photo);  }
 .chk-label.video   { border-color: var(--c-video);  }
 .chk-label.av      { border-color: var(--c-av);     }
+.chk-label.pr      { border-color: var(--c-pr);     }
 
 /* ===== KPI CARDS ===== */
 .kpi-grid {
@@ -155,7 +157,8 @@ select:focus { border-color: var(--accent); }
 .kpi-card.photo::before  { background: var(--c-photo);  }
 .kpi-card.video::before  { background: var(--c-video);  }
 .kpi-card.av::before     { background: var(--c-av);     }
-.kpi-card.total::before  { background: linear-gradient(90deg, var(--c-design), var(--c-photo), var(--c-video), var(--c-av)); }
+.kpi-card.pr::before     { background: var(--c-pr);     }
+.kpi-card.total::before  { background: linear-gradient(90deg, var(--c-design), var(--c-photo), var(--c-video), var(--c-av), var(--c-pr)); }
 .kpi-icon  { font-size: 1.4rem; }
 .kpi-value { font-size: 2rem; font-weight: 700; color: var(--text); line-height: 1; }
 .kpi-label { font-size: .75rem; color: var(--text-muted); }
@@ -287,6 +290,7 @@ tbody td.muted { color: var(--text-muted); }
 .badge-task.photo  { background: rgba(6,182,212,.18);   color: #22d3ee; }
 .badge-task.video  { background: rgba(245,158,11,.18);  color: #fbbf24; }
 .badge-task.av     { background: rgba(34,197,94,.18);   color: #4ade80; }
+.badge-task.pr     { background: rgba(236,72,153,.18);  color: #f472b6; }
 .badge-task.other  { background: rgba(139,148,158,.18); color: #94a3b8; }
 
 /* ===== PAGINATION ===== */
@@ -401,6 +405,7 @@ tbody td.muted { color: var(--text-muted); }
         <label class="chk-label photo"><input type="checkbox" id="chk-photo"  checked onchange="applyFilters()">📷 ถ่ายภาพ</label>
         <label class="chk-label video"><input type="checkbox" id="chk-video"  checked onchange="applyFilters()">🎬 ตัดต่อวิดีโอ</label>
         <label class="chk-label av">   <input type="checkbox" id="chk-av"     checked onchange="applyFilters()">🎙️ ควบคุมโสตฯ</label>
+        <label class="chk-label pr">   <input type="checkbox" id="chk-pr"     checked onchange="applyFilters()">📢 ประชาสัมพันธ์</label>
       </div>
     </div>
 
@@ -444,6 +449,11 @@ tbody td.muted { color: var(--text-muted); }
       <span class="kpi-icon">🎙️</span>
       <span class="kpi-label">ควบคุมโสตฯ (ทั้งหมด)</span>
       <span class="kpi-value" id="kpi-av">0</span>
+    </div>
+    <div class="kpi-card pr">
+      <span class="kpi-icon">📢</span>
+      <span class="kpi-label">ประชาสัมพันธ์ (ทั้งหมด)</span>
+      <span class="kpi-value" id="kpi-pr">0</span>
     </div>
     <div class="kpi-card total">
       <span class="kpi-icon">📦</span>
@@ -496,6 +506,10 @@ tbody td.muted { color: var(--text-muted); }
       <div class="chart-title">📷 ถ่ายภาพ รายบุคคล (สถานะ)</div>
       <canvas id="chartPhotoEmp"></canvas>
     </div>
+    <div class="chart-card">
+      <div class="chart-title">📢 ประชาสัมพันธ์ รายบุคคล (สถานะ)</div>
+      <canvas id="chartPrEmp"></canvas>
+    </div>
   </div>
 
   <!-- Table -->
@@ -511,6 +525,7 @@ tbody td.muted { color: var(--text-muted); }
           <option value="ถ่ายภาพ">📷 ถ่ายภาพ</option>
           <option value="ตัดต่อวิดีโอ">🎬 ตัดต่อวิดีโอ</option>
           <option value="ควบคุมโสตทัศนูปกรณ์">🎙️ ควบคุมโสตทัศนูปกรณ์</option>
+          <option value="ประชาสัมพันธ์">📢 ประชาสัมพันธ์</option>
         </select>
         <select id="sel-owner-filter" onchange="applyFilters()" aria-label="กรองตามเจ้าของงาน">
           <option value="">— เจ้าของงาน ทั้งหมด —</option>
@@ -633,6 +648,7 @@ const HEADER_ALIASES = {
   days_open:   ['days_open', 'วันที่ใช้', 'จำนวนวัน'],
   aging_bucket:['aging_bucket'],
   owner_dept:  ['owner_dept', 'ฝ่ายเจ้าของงาน'],
+  is_pr:       ['is_pr'],
 };
 function buildColumnMap(headerRow) {
   if (!headerRow || !headerRow.length) return;
@@ -660,7 +676,7 @@ const C = {
   job_type:5, status:6, target_group:7, news_category:8,
   year:9, month:10, year_month:11, employee:12, task_label:13,
   is_design:14, is_photo:15, is_video:16, is_av:17,
-  days_open:18, aging_bucket:19, owner_dept:20
+  days_open:18, aging_bucket:19, owner_dept:20, is_pr:21
 };
 
 // Spreadsheet ID สำหรับ CSV fallback
@@ -871,6 +887,7 @@ function applyFilters() {
   const showPhoto   = document.getElementById('chk-photo').checked;
   const showVideo   = document.getElementById('chk-video').checked;
   const showAv      = document.getElementById('chk-av').checked;
+  const showPr      = document.getElementById('chk-pr').checked;
   const showDone    = document.getElementById('chk-done').checked;
   const showPending = document.getElementById('chk-pending').checked;
 
@@ -884,6 +901,7 @@ function applyFilters() {
     'ถ่ายภาพ':                  showPhoto,
     'ตัดต่อวิดีโอ':             showVideo,
     'ควบคุมโสตทัศนูปกรณ์':      showAv,
+    'ประชาสัมพันธ์':            showPr,
   };
 
   filteredNoDept = [];
@@ -917,19 +935,21 @@ function applyFilters() {
    KPI
 ================================================================ */
 function updateKPIs() {
-  let design = 0, photo = 0, video = 0, av = 0;
+  let design = 0, photo = 0, video = 0, av = 0, pr = 0;
   filtered.forEach(r => {
     const l = r[C.task_label];
     if      (l === 'ออกแบบสื่อประชาสัมพันธ์') design++;
     else if (l === 'ถ่ายภาพ')                  photo++;
     else if (l === 'ตัดต่อวิดีโอ')             video++;
     else if (l === 'ควบคุมโสตทัศนูปกรณ์')      av++;
+    else if (l === 'ประชาสัมพันธ์')            pr++;
   });
   document.getElementById('kpi-design').textContent = design.toLocaleString();
   document.getElementById('kpi-photo').textContent  = photo.toLocaleString();
   document.getElementById('kpi-video').textContent  = video.toLocaleString();
   document.getElementById('kpi-av').textContent     = av.toLocaleString();
-  document.getElementById('kpi-total').textContent  = (design + photo + video + av).toLocaleString();
+  document.getElementById('kpi-pr').textContent     = pr.toLocaleString();
+  document.getElementById('kpi-total').textContent  = (design + photo + video + av + pr).toLocaleString();
 }
 
 /* ================================================================
@@ -964,6 +984,7 @@ function buildTrendTabs() {
     { key: 'ถ่ายภาพ',                  label: '📷 ถ่ายภาพ' },
     { key: 'ตัดต่อวิดีโอ',             label: '🎬 ตัดต่อ'  },
     { key: 'ควบคุมโสตทัศนูปกรณ์',      label: '🎙️ โสตฯ'   },
+    { key: 'ประชาสัมพันธ์',            label: '📢 ประชาสัมพันธ์' },
   ];
   const cont = document.getElementById('trend-tabs');
   cont.innerHTML = tabs.map(t =>
@@ -985,6 +1006,7 @@ function updateCharts() {
   renderEmpChart('chartDesignEmp', 'ออกแบบสื่อประชาสัมพันธ์', '#6366f1');
   renderEmpChart('chartVideoEmp',  'ตัดต่อวิดีโอ',             '#f59e0b');
   renderEmpChart('chartPhotoEmp',  'ถ่ายภาพ',                  '#06b6d4');
+  renderEmpChart('chartPrEmp',     'ประชาสัมพันธ์',            '#ec4899');
   renderDeptChart();
 }
 
@@ -1004,6 +1026,7 @@ function renderDeptChart() {
     { label: 'ถ่ายภาพ',                 short: 'ถ่ายภาพ',      color: '6,182,212'  },
     { label: 'ตัดต่อวิดีโอ',            short: 'ตัดต่อวิดีโอ', color: '245,158,11' },
     { label: 'ควบคุมโสตทัศนูปกรณ์',     short: 'ควบคุมโสตฯ',   color: '34,197,94'  },
+    { label: 'ประชาสัมพันธ์',           short: 'ประชาสัมพันธ์', color: '236,72,153' },
   ];
   const agg = {};
   filteredNoDept.forEach(r => {
@@ -1157,6 +1180,7 @@ function taskBadge(label) {
     'ถ่ายภาพ':                  ['photo',  '📷'],
     'ตัดต่อวิดีโอ':             ['video',  '🎬'],
     'ควบคุมโสตทัศนูปกรณ์':      ['av',     '🎙️'],
+    'ประชาสัมพันธ์':            ['pr',     '📢'],
   };
   const [cls, icon] = map[label] || ['other', '📎'];
   return `<span class="badge-task ${cls}">${icon} ${esc(label) || '—'}</span>`;
